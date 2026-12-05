@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --green: #00995d;
+        --ink: #1a2e28;
+        --muted: #5b6f68;
+        --bg: #f3f7f5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background:
+          radial-gradient(circle at 20% 20%, #d9f0e5, transparent 40%),
+          radial-gradient(circle at 80% 0%, #e8f5ef, transparent 35%),
+          var(--bg);
+        color: var(--ink);
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        width: 100%;
+        background: #fff;
+        border: 1px solid #d7e6df;
+        border-radius: 18px;
+        padding: 28px 24px;
+        box-shadow: 0 12px 40px rgba(0, 80, 50, 0.08);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.35rem;
+        color: var(--green);
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Acesso não autorizado</h1>
+      <p>
+        Este app é restrito. Peça para incluir seu e-mail Google na aba
+        <strong>Usuarios</strong> da planilha (coluna ativo = sim).
+      </p>
+    </div>
+  </body>
+</html>

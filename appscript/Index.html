@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><?= appNome ?></title>
+    <?!= include('Styles'); ?>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <strong>Acolhimento Social</strong>
+          <span>Atendimento Infantojuvenil — Serviço Social</span>
+        </div>
+        <div class="user-chip"><?= usuario.nome ?> · <?= usuario.email ?></div>
+      </header>
+
+      <main class="panel">
+        <div class="tabs">
+          <button class="tab active" type="button" data-view="lista" id="tabLista">Lista</button>
+          <button class="tab" type="button" data-view="form" id="tabForm">Ficha</button>
+        </div>
+
+        <!-- LISTA -->
+        <section class="view active" id="viewLista">
+          <div class="toolbar">
+            <input class="search" id="busca" type="search" placeholder="Buscar por nome, responsável ou ID..." />
+            <label class="choice"><input type="checkbox" id="filtroHoje" /> Só hoje</label>
+            <button class="btn btn-primary" type="button" id="btnNovo">Novo atendimento</button>
+            <button class="btn btn-ghost" type="button" id="btnAtualizar">Atualizar</button>
+          </div>
+          <div class="list" id="lista"></div>
+        </section>
+
+        <!-- FORMULÁRIO -->
+        <section class="view" id="viewForm">
+          <div class="progress" id="progresso"></div>
+          <div class="section-head">
+            <h2 id="secTitulo">Identificação</h2>
+            <p id="secSub">Criança / adolescente</p>
+          </div>
+
+          <form id="ficha" autocomplete="on">
+            <input type="hidden" name="id" id="campoId" />
+
+            <!-- Seção 1 -->
+            <div class="grid secao" data-secao="1">
+              <div class="grid two">
+                <label class="field">Data do acolhimento
+                  <input type="date" name="data_acolhimento" />
+                </label>
+                <label class="field">Idade
+                  <input type="text" name="idade" />
+                </label>
+              </div>
+              <label class="field">Nome completo
+                <input type="text" name="nome_completo" required />
+              </label>
+              <div class="grid two">
+                <label class="field">Data de nascimento
+                  <input type="date" name="data_nascimento" />
+                </label>
+                <label class="field">Telefone para contato
+                  <input type="tel" name="telefone_contato" />
+                </label>
+              </div>
+              <label class="field">Endereço
+                <input type="text" name="endereco" />
+              </label>
+              <div class="grid two">
+                <label class="field">Responsável que acompanha
+                  <input type="text" name="responsavel_acompanha" />
+                </label>
+                <label class="field">Grau de parentesco/vínculo
+                  <input type="text" name="grau_parentesco_acompanha" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Seção 2 -->
+            <div class="grid secao hidden" data-secao="2">
+              <p style="margin:0;font-weight:700;color:var(--green-dark)">Responsável legal / principal cuidador</p>
+              <label class="field">Nome completo
+                <input type="text" name="resp_nome" />
+              </label>
+              <div class="grid two">
+                <label class="field">Idade
+                  <input type="text" name="resp_idade" />
+                </label>
+                <label class="field">Grau de parentesco
+                  <input type="text" name="resp_parentesco" />
+                </label>
+              </div>
+              <div class="grid two">
+                <label class="field">Profissão/ocupação
+                  <input type="text" name="resp_profissao" />
+                </label>
+                <label class="field">Escolaridade
+                  <input type="text" name="resp_escolaridade" />
+                </label>
+              </div>
+              <label class="field">Telefone
+                <input type="tel" name="resp_telefone" />
+              </label>
+
+              <p style="margin:8px 0 0;font-weight:700;color:var(--green-dark)">Outro responsável</p>
+              <label class="field">Nome completo
+                <input type="text" name="outro_nome" />
+              </label>
+              <div class="grid two">
+                <label class="field">Idade
+                  <input type="text" name="outro_idade" />
+                </label>
+                <label class="field">Profissão/ocupação
+                  <input type="text" name="outro_profissao" />
+                </label>
+              </div>
+              <label class="field">Telefone
+                <input type="tel" name="outro_telefone" />
+              </label>
+            </div>
+
+            <!-- Seção 3 -->
+            <div class="grid secao hidden" data-secao="3">
+              <label class="field">Quantas pessoas residem no domicílio?
+                <input type="text" name="qtd_pessoas_domicilio" />
+              </label>
+              <div class="field">
+                <span>A criança/adolescente possui irmãos?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="possui_irmaos" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="possui_irmaos" value="nao" /> Não</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>A família possui rede de apoio?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="rede_apoio" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="rede_apoio" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Integrantes da família e vínculos
+                <textarea name="integrantes_familia"></textarea>
+              </label>
+            </div>
+
+            <!-- Seção 4 -->
+            <div class="grid secao hidden" data-secao="4">
+              <label class="field">Principal fonte de renda familiar
+                <input type="text" name="fonte_renda" />
+              </label>
+              <label class="field">Renda familiar aproximada
+                <input type="text" name="renda_aproximada" />
+              </label>
+              <div class="field">
+                <span>Situação de moradia</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="situacao_moradia" value="propria" /> Própria</label>
+                  <label class="choice"><input type="radio" name="situacao_moradia" value="alugada" /> Alugada</label>
+                  <label class="choice"><input type="radio" name="situacao_moradia" value="cedida" /> Cedida</label>
+                  <label class="choice"><input type="radio" name="situacao_moradia" value="outra" /> Outra</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>Residem em</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="residem_em" value="casa" /> Casa</label>
+                  <label class="choice"><input type="radio" name="residem_em" value="apartamento" /> Apartamento</label>
+                  <label class="choice"><input type="radio" name="residem_em" value="sitio" /> Sítio</label>
+                  <label class="choice"><input type="radio" name="residem_em" value="outro" /> Outro</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>Benefício social</span>
+                <div class="checks" style="margin-top:8px">
+                  <label class="check"><input type="checkbox" name="beneficio_bolsa" /> Bolsa Família</label>
+                  <label class="check"><input type="checkbox" name="beneficio_bpc" /> BPC</label>
+                  <label class="check"><input type="checkbox" name="beneficio_pensao" /> Pensão</label>
+                  <label class="check"><input type="checkbox" name="beneficio_outros" /> Outros</label>
+                  <label class="check"><input type="checkbox" name="beneficio_nao" /> Não recebe</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção 5 -->
+            <div class="grid secao hidden" data-secao="5">
+              <div class="field">
+                <span>Frequenta instituição de ensino?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="frequenta_ensino" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="frequenta_ensino" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Nome da instituição
+                <input type="text" name="nome_instituicao" />
+              </label>
+              <label class="field">Ano/série
+                <input type="text" name="ano_serie" />
+              </label>
+              <div class="field">
+                <span>Possui profissional de apoio escolar?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="apoio_escolar" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="apoio_escolar" value="nao" /> Não</label>
+                  <label class="choice"><input type="radio" name="apoio_escolar" value="na" /> Não se aplica</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>Dificuldades na escolarização ou socialização?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="dificuldades_escolarizacao" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="dificuldades_escolarizacao" value="nao" /> Não</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção 6 -->
+            <div class="grid secao hidden" data-secao="6">
+              <div class="field">
+                <span>Diagnóstico ou hipótese diagnóstica?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="diagnostico" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="diagnostico" value="nao" /> Não</label>
+                  <label class="choice"><input type="radio" name="diagnostico" value="investigacao" /> Em investigação</label>
+                </div>
+              </div>
+              <label class="field">Qual(is)?
+                <textarea name="diagnostico_quais"></textarea>
+              </label>
+              <div class="field">
+                <span>Uso contínuo de medicamentos?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="medicamentos" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="medicamentos" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais medicamentos?
+                <textarea name="medicamentos_quais"></textarea>
+              </label>
+              <div class="field">
+                <span>Possui alergias?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="alergias" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="alergias" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais alergias?
+                <textarea name="alergias_quais"></textarea>
+              </label>
+              <div class="field">
+                <span>Restrições alimentares?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="restricoes_alimentares" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="restricoes_alimentares" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais restrições?
+                <textarea name="restricoes_quais"></textarea>
+              </label>
+
+              <div class="field">
+                <span>Acompanhamento com quais profissionais?</span>
+                <div class="checks" style="margin-top:8px">
+                  <label class="check"><input type="checkbox" name="prof_neurologista" /> Neurologista</label>
+                  <label class="check"><input type="checkbox" name="prof_psiquiatra" /> Psiquiatra</label>
+                  <label class="check"><input type="checkbox" name="prof_psicologo" /> Psicólogo</label>
+                  <label class="check"><input type="checkbox" name="prof_fono" /> Fonoaudiólogo</label>
+                  <label class="check"><input type="checkbox" name="prof_to" /> Terapeuta Ocupacional</label>
+                  <label class="check"><input type="checkbox" name="prof_fisio" /> Fisioterapeuta</label>
+                  <label class="check"><input type="checkbox" name="prof_psicopedagogo" /> Psicopedagogo</label>
+                  <label class="check"><input type="checkbox" name="prof_nutricionista" /> Nutricionista</label>
+                  <label class="check"><input type="checkbox" name="prof_outros" /> Outros</label>
+                </div>
+              </div>
+              <label class="field">Outros (especificar)
+                <input type="text" name="prof_outros_quais" />
+              </label>
+
+              <div class="field">
+                <span>Acompanhamento com outros profissionais?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="outros_acompanhamentos" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="outros_acompanhamentos" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais?
+                <textarea name="outros_acompanhamentos_quais"></textarea>
+              </label>
+
+              <div class="field">
+                <span>Particularidade de comunicação, interação ou sensorial?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="particularidade_sensorial" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="particularidade_sensorial" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais?
+                <textarea name="particularidade_quais"></textarea>
+              </label>
+            </div>
+
+            <!-- Seção 7 -->
+            <div class="grid secao hidden" data-secao="7">
+              <div class="field">
+                <span>Já realizou acompanhamento em outra instituição?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="outra_instituicao" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="outra_instituicao" value="nao" /> Não</label>
+                </div>
+              </div>
+              <label class="field">Quais?
+                <textarea name="outra_instituicao_quais"></textarea>
+              </label>
+              <div class="field">
+                <span>Acompanhamento na rede pública de saúde?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="rede_publica_saude" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="rede_publica_saude" value="nao" /> Não</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>Possui Cadastro Único?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="cadastro_unico" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="cadastro_unico" value="nao" /> Não</label>
+                </div>
+              </div>
+              <div class="field">
+                <span>O infanto possui identidade?</span>
+                <div class="choices" style="margin-top:8px">
+                  <label class="choice"><input type="radio" name="possui_identidade" value="sim" /> Sim</label>
+                  <label class="choice"><input type="radio" name="possui_identidade" value="nao" /> Não</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção 8 -->
+            <div class="grid secao hidden" data-secao="8">
+              <label class="field">Principais expectativas da família em relação aos atendimentos
+                <textarea name="expectativas"></textarea>
+              </label>
+              <label class="field">Principais dificuldades no cuidado e acompanhamento
+                <textarea name="dificuldades_familia"></textarea>
+              </label>
+              <label class="field">Necessidades prioritárias neste momento
+                <textarea name="necessidades_prioritarias"></textarea>
+              </label>
+              <label class="field">Informações complementares
+                <textarea name="informacoes_complementares"></textarea>
+              </label>
+              <label class="field">Orientações e encaminhamentos do Serviço Social
+                <textarea name="orientacoes_encaminhamentos"></textarea>
+              </label>
+              <div class="grid two">
+                <label class="field">Profissional responsável — Nome
+                  <input type="text" name="profissional_nome" />
+                </label>
+                <label class="field">CRESS
+                  <input type="text" name="profissional_cress" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-nav">
+              <button class="btn btn-ghost" type="button" id="btnAnterior">Anterior</button>
+              <div class="right">
+                <button class="btn btn-secondary" type="button" id="btnSalvar">Salvar</button>
+                <button class="btn btn-primary" type="button" id="btnProximo">Próximo</button>
+                <button class="btn btn-primary hidden" type="button" id="btnSalvarPdf">Salvar e gerar PDF</button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <?!= include('JavaScript'); ?>
+  </body>
+</html>

@@ -1,0 +1,330 @@
+<script>
+  var SECOES = [
+    { id: 1, titulo: 'Identificação', sub: 'Criança / adolescente' },
+    { id: 2, titulo: 'Responsáveis', sub: 'Cuidador e outro responsável' },
+    { id: 3, titulo: 'Composição familiar', sub: 'Domicílio e rede de apoio' },
+    { id: 4, titulo: 'Condições socioeconômicas', sub: 'Renda, moradia e benefícios' },
+    { id: 5, titulo: 'Escolarização', sub: 'Participação social' },
+    { id: 6, titulo: 'Saúde e desenvolvimento', sub: 'Diagnóstico e acompanhamentos' },
+    { id: 7, titulo: 'Rede e direitos', sub: 'Acesso e documentação' },
+    { id: 8, titulo: 'Escuta do Serviço Social', sub: 'Observações e encaminhamentos' }
+  ];
+
+  var estado = {
+    secao: 1,
+    busy: false
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('tabLista').addEventListener('click', function () {
+      mostrarView('lista');
+    });
+    document.getElementById('tabForm').addEventListener('click', function () {
+      mostrarView('form');
+    });
+    document.getElementById('btnNovo').addEventListener('click', novoAtendimento);
+    document.getElementById('btnAtualizar').addEventListener('click', carregarLista);
+    document.getElementById('btnAnterior').addEventListener('click', function () {
+      irSecao(estado.secao - 1);
+    });
+    document.getElementById('btnProximo').addEventListener('click', function () {
+      irSecao(estado.secao + 1);
+    });
+    document.getElementById('btnSalvar').addEventListener('click', function () {
+      salvar(false);
+    });
+    document.getElementById('btnSalvarPdf').addEventListener('click', function () {
+      salvar(true);
+    });
+    document.getElementById('busca').addEventListener('input', debounce(carregarLista, 350));
+    document.getElementById('filtroHoje').addEventListener('change', carregarLista);
+
+    renderProgresso();
+    irSecao(1);
+    carregarLista();
+  });
+
+  function mostrarView(nome) {
+    document.querySelectorAll('.view').forEach(function (el) {
+      el.classList.toggle('active', el.id === 'view' + nome.charAt(0).toUpperCase() + nome.slice(1));
+    });
+    document.querySelectorAll('.tab').forEach(function (el) {
+      el.classList.toggle('active', el.getAttribute('data-view') === nome);
+    });
+  }
+
+  function renderProgresso() {
+    var box = document.getElementById('progresso');
+    box.innerHTML = SECOES.map(function (s) {
+      var cls = 'step-dot';
+      if (s.id < estado.secao) cls += ' done';
+      if (s.id === estado.secao) cls += ' current';
+      return '<div class="' + cls + '" title="' + s.titulo + '"></div>';
+    }).join('');
+  }
+
+  function irSecao(n) {
+    if (n < 1 || n > 8) return;
+    estado.secao = n;
+    document.querySelectorAll('.secao').forEach(function (el) {
+      el.classList.toggle('hidden', Number(el.getAttribute('data-secao')) !== n);
+    });
+    var meta = SECOES[n - 1];
+    document.getElementById('secTitulo').textContent = n + '. ' + meta.titulo;
+    document.getElementById('secSub').textContent = meta.sub;
+    document.getElementById('btnAnterior').disabled = n === 1;
+    document.getElementById('btnProximo').classList.toggle('hidden', n === 8);
+    document.getElementById('btnSalvarPdf').classList.toggle('hidden', n !== 8);
+    renderProgresso();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function novoAtendimento() {
+    document.getElementById('ficha').reset();
+    document.getElementById('campoId').value = '';
+    mostrarView('form');
+    irSecao(1);
+    toast('Nova ficha pronta para preenchimento');
+  }
+
+  function coletarDados() {
+    var form = document.getElementById('ficha');
+    var fd = new FormData(form);
+    var dados = {};
+
+    form.querySelectorAll('input[type="checkbox"]').forEach(function (el) {
+      dados[el.name] = el.checked ? 'sim' : '';
+    });
+
+    fd.forEach(function (value, key) {
+      var el = form.elements[key];
+      if (el && el.type === 'checkbox') return;
+      dados[key] = value;
+    });
+
+    return dados;
+  }
+
+  function preencherForm(dados) {
+    var form = document.getElementById('ficha');
+    form.reset();
+    Object.keys(dados || {}).forEach(function (key) {
+      var els = form.elements[key];
+      if (!els) return;
+      var val = dados[key];
+      if (els instanceof RadioNodeList || (els.length && els[0] && els[0].type === 'radio')) {
+        Array.prototype.forEach.call(form.querySelectorAll('input[name="' + key + '"]'), function (r) {
+          r.checked = String(r.value) === String(val);
+        });
+        return;
+      }
+      if (els.type === 'checkbox') {
+        els.checked = String(val).toLowerCase() === 'sim';
+        return;
+      }
+      els.value = val == null ? '' : val;
+    });
+  }
+
+  function salvar(gerarPdf) {
+    if (estado.busy) return;
+    var dados = coletarDados();
+    if (!String(dados.nome_completo || '').trim()) {
+      toast('Informe o nome completo na seção 1', true);
+      irSecao(1);
+      return;
+    }
+
+    setBusy(true);
+    toast(gerarPdf ? 'Salvando e gerando PDF...' : 'Salvando...');
+
+    google.script.run
+      .withSuccessHandler(function (row) {
+        document.getElementById('campoId').value = row.id;
+        if (!gerarPdf) {
+          setBusy(false);
+          toast('Ficha salva');
+          carregarLista();
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(function (pdf) {
+            setBusy(false);
+            toast(pdf && pdf.versao ? 'PDF gerado (' + pdf.versao + ')' : 'PDF gerado');
+            carregarLista();
+            if (pdf && pdf.url) window.open(pdf.url, '_blank');
+          })
+          .withFailureHandler(onError)
+          .apiGerarPdf(row.id);
+      })
+      .withFailureHandler(onError)
+      .apiSalvar(dados);
+  }
+
+  function carregarLista() {
+    var q = document.getElementById('busca').value;
+    var hoje = document.getElementById('filtroHoje').checked;
+    var box = document.getElementById('lista');
+    box.innerHTML = '<div class="empty">Carregando...</div>';
+
+    google.script.run
+      .withSuccessHandler(function (rows) {
+        if (!rows || !rows.length) {
+          box.innerHTML = '<div class="empty">Nenhum atendimento ainda. Clique em <strong>Novo atendimento</strong>.</div>';
+          return;
+        }
+        box.innerHTML = rows
+          .map(function (r) {
+            var badge =
+              r.status === 'pdf_gerado'
+                ? '<span class="badge">PDF pronto</span>'
+                : '<span class="badge warn">Salvo</span>';
+            var pdfBtn = r.pdf_url
+              ? '<a class="btn btn-secondary" href="' +
+                esc(r.pdf_url) +
+                '" target="_blank" rel="noopener">Abrir PDF</a>'
+              : '<button class="btn btn-secondary" type="button" data-pdf="' +
+                esc(r.id) +
+                '">Gerar PDF</button>';
+            return (
+              '<article class="card-item">' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+              '<h3>' +
+              esc(r.nome_completo || '(sem nome)') +
+              '</h3>' +
+              badge +
+              '</div>' +
+              '<div class="meta">' +
+              '<span>Acolhimento: ' +
+              esc(fmtData(r.data_acolhimento) || '—') +
+              '</span>' +
+              '<span>Resp.: ' +
+              esc(r.resp_nome || '—') +
+              '</span>' +
+              '<span>ID: ' +
+              esc(r.id) +
+              '</span>' +
+              '</div>' +
+              '<div class="card-actions">' +
+              '<button class="btn btn-primary" type="button" data-edit="' +
+              esc(r.id) +
+              '">Editar</button>' +
+              pdfBtn +
+              '<button class="btn btn-danger" type="button" data-del="' +
+              esc(r.id) +
+              '">Excluir</button>' +
+              '</div>' +
+              '</article>'
+            );
+          })
+          .join('');
+
+        box.querySelectorAll('[data-edit]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            abrirEdicao(btn.getAttribute('data-edit'));
+          });
+        });
+        box.querySelectorAll('[data-pdf]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            gerarPdfId(btn.getAttribute('data-pdf'));
+          });
+        });
+        box.querySelectorAll('[data-del]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            excluirId(btn.getAttribute('data-del'));
+          });
+        });
+      })
+      .withFailureHandler(onError)
+      .apiListar({ q: q, hoje: hoje });
+  }
+
+  function abrirEdicao(id) {
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function (row) {
+        setBusy(false);
+        preencherForm(row);
+        mostrarView('form');
+        irSecao(1);
+        toast('Ficha carregada');
+      })
+      .withFailureHandler(onError)
+      .apiObter(id);
+  }
+
+  function gerarPdfId(id) {
+    if (estado.busy) return;
+    setBusy(true);
+    toast('Gerando PDF...');
+    google.script.run
+      .withSuccessHandler(function (pdf) {
+        setBusy(false);
+        toast(pdf && pdf.versao ? 'PDF gerado (' + pdf.versao + ')' : 'PDF gerado');
+        carregarLista();
+        if (pdf && pdf.url) window.open(pdf.url, '_blank');
+      })
+      .withFailureHandler(onError)
+      .apiGerarPdf(id);
+  }
+
+  function excluirId(id) {
+    if (!confirm('Excluir este atendimento? O PDF (se existir) também será enviado para a lixeira.')) return;
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function () {
+        setBusy(false);
+        toast('Atendimento excluído');
+        carregarLista();
+      })
+      .withFailureHandler(onError)
+      .apiExcluir(id);
+  }
+
+  function setBusy(flag) {
+    estado.busy = flag;
+    document.body.classList.toggle('loading', flag);
+  }
+
+  function onError(err) {
+    setBusy(false);
+    toast((err && err.message) || String(err) || 'Erro inesperado', true);
+  }
+
+  function toast(msg, isError) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.toggle('error', !!isError);
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () {
+      el.classList.remove('show');
+    }, 3200);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtData(v) {
+    var s = String(v || '');
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[3] + '/' + m[2] + '/' + m[1];
+    return s;
+  }
+
+  function debounce(fn, ms) {
+    var t;
+    return function () {
+      var args = arguments;
+      clearTimeout(t);
+      t = setTimeout(function () {
+        fn.apply(null, args);
+      }, ms);
+    };
+  }
+</script>
